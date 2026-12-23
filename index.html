@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Report Sales Person & UPT 2026 — MDS 312</title>
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
     <style>
     :root {
       --bg-canvas: #f8fafc;
@@ -408,26 +409,32 @@
       </div>
       <form id="recordForm" class="p-4 space-y-3 text-xs">
         <input id="recEditId" type="hidden" />
-        <div class="grid grid-cols-2 gap-3">
-          <input id="recEmpId" required placeholder="Employee ID" class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200" />
-          <select id="recDiv" class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200">
-            <option value="1">DIV 1</option><option value="2">DIV 2</option><option value="3">DIV 3</option><option value="4">DIV 4</option><option value="5">DIV 5</option>
-          </select>
+        <div class="grid grid-cols-3 gap-3">
+          <label class="block"><span class="text-slate-500 block mb-1">Tanggal</span><input id="recDate" type="date" required class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200" /></label>
+          <label class="block"><span class="text-slate-500 block mb-1">Employee ID</span><input id="recEmpId" required placeholder="1454386" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200" /></label>
+          <label class="block"><span class="text-slate-500 block mb-1">Divisi</span>
+            <select id="recDiv" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200">
+              <option value="1">DIV 1</option><option value="2">DIV 2</option><option value="3">DIV 3</option><option value="4">DIV 4</option><option value="5">DIV 5</option>
+            </select>
+          </label>
         </div>
-        <input id="recName" required placeholder="Employee Name" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 uppercase" />
-        <input id="recBrand" required placeholder="Brand" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 uppercase" />
-        <div class="grid grid-cols-2 gap-3">
-          <input id="recTarget" type="number" min="0" required placeholder="Target" class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200" />
-          <input id="recTotal" type="number" min="0" required placeholder="Total Sales" class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <label class="block"><span class="text-slate-500 block mb-1">Employee Name</span><input id="recName" required placeholder="ESTER CPLUS BR HUTABARAT" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 uppercase" /></label>
+          <label class="block"><span class="text-slate-500 block mb-1">Brand / Counter</span><input id="recBrand" required placeholder="KPI SUMMARY" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 uppercase" /></label>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          <label class="block"><span class="text-slate-500 block mb-1">Target Sales</span><input id="recTarget" type="number" min="0" required class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200" /></label>
+          <label class="block"><span class="text-slate-500 block mb-1">Net Sales</span><input id="recTotal" type="number" min="0" required class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200" /></label>
+          <label class="block"><span class="text-slate-500 block mb-1">Discount</span><input id="recDiscount" type="number" min="0" value="0" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200" /></label>
         </div>
         <div class="grid grid-cols-2 gap-3">
-          <input id="recQty" type="number" min="0" value="0" placeholder="Qty" class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200" />
-          <input id="recStruk" type="number" min="0" value="0" placeholder="Struk" class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200" />
+          <label class="block"><span class="text-slate-500 block mb-1">Net Qty</span><input id="recQty" type="number" min="0" value="0" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200" /></label>
+          <label class="block"><span class="text-slate-500 block mb-1">Trans. Count (Struk)</span><input id="recStruk" type="number" min="0" value="0" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200" /></label>
         </div>
-        <div id="recordLivePreview" class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex justify-between"></div>
+        <div id="recordLivePreview" class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 text-slate-700"></div>
         <div class="flex justify-end gap-2">
           <button type="button" data-close="recordModal" class="px-3.5 py-2 rounded-xl border border-slate-200 cursor-pointer">Batal</button>
-          <button type="submit" class="px-4 py-2 rounded-xl font-bold bg-[#b91c1c] text-white cursor-pointer">Simpan</button>
+          <button type="submit" class="px-4 py-2 rounded-xl font-bold bg-[#2563eb] text-white cursor-pointer">Simpan ke Firestore</button>
         </div>
       </form>
     </div>
@@ -444,27 +451,56 @@
   </div>
 
   <div id="importModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-3">
-    <div class="bg-white border border-slate-200 rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden">
+    <div class="bg-white border border-slate-200 rounded-2xl shadow-2xl w-full max-w-3xl overflow-hidden">
       <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
-        <h3 class="text-sm font-bold text-slate-900">Import ke Firestore</h3>
+        <div>
+          <h3 class="text-sm font-bold text-slate-900">Import / Upload Excel KPI Sales Person</h3>
+          <p class="text-[11px] text-slate-500">Mendukung format <code>KPISalesPersonSummary*.xls</code>, <code>.xlsx</code>, <code>.csv</code>, atau paste sheet.</p>
+        </div>
         <button type="button" data-close="importModal" class="text-slate-400 hover:text-slate-700 cursor-pointer">✕</button>
       </div>
       <div class="p-4 space-y-3 text-xs">
-        <div class="flex flex-wrap gap-2">
-          <label class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 font-semibold cursor-pointer">
-            Pilih CSV <input id="importFileInput" type="file" accept=".csv,.tsv,.txt" class="hidden" />
+        <div class="flex flex-wrap items-center gap-2">
+          <label class="px-3.5 py-2 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 font-semibold cursor-pointer hover:bg-blue-100 transition">
+            Upload File (.xls / .xlsx / .csv)
+            <input id="importFileInput" type="file" accept=".xls,.xlsx,.csv,.tsv,.txt" class="hidden" />
           </label>
-          <select id="importModeSelect" class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200">
-            <option value="replace">Ganti data tanggal aktif</option>
+          <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200">
+            <span class="text-slate-500">Tanggal Target:</span>
+            <input id="importDateInput" type="date" class="bg-transparent font-semibold text-slate-800 focus:outline-none" />
+          </label>
+          <select id="importModeSelect" class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 font-medium">
+            <option value="replace_date">Replace jika tanggal sama (disarankan)</option>
             <option value="merge">Gabung / Update by Employee ID</option>
           </select>
+          <span id="importFileNameBadge" class="text-[11px] text-slate-500 font-medium"></span>
         </div>
-        <textarea id="importTextarea" rows="6" placeholder="Tempel TSV/CSV dari Google Sheets..." class="w-full p-3 rounded-xl bg-slate-50 border border-slate-200 font-mono"></textarea>
-        <div id="importPreviewHeader" class="font-semibold text-slate-700"></div>
+
+        <textarea id="importTextarea" rows="5" placeholder="Atau tempel TSV/CSV / isi sheet KPISalesPersonSummary di sini..." class="w-full p-3 rounded-xl bg-slate-50 border border-slate-200 font-mono"></textarea>
+
+        <div id="importPreviewHeader" class="font-semibold text-slate-800"></div>
+        <div class="overflow-x-auto max-h-48 border border-slate-200 rounded-xl">
+          <table class="w-full text-left border-collapse text-[11px]">
+            <thead class="bg-slate-50 border-b border-slate-200 text-slate-600">
+              <tr>
+                <th class="py-2 px-2.5">ID</th>
+                <th class="py-2 px-2.5">Nama</th>
+                <th class="py-2 px-2.5">DIV</th>
+                <th class="py-2 px-2.5 text-right">Target</th>
+                <th class="py-2 px-2.5 text-right">Net Sales</th>
+                <th class="py-2 px-2.5 text-right">Qty</th>
+                <th class="py-2 px-2.5 text-right">Struk</th>
+                <th class="py-2 px-2.5 text-right">UPT</th>
+              </tr>
+            </thead>
+            <tbody id="importPreviewBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+
         <div class="flex justify-end gap-2">
           <button type="button" data-close="importModal" class="px-3.5 py-2 rounded-xl border border-slate-200 cursor-pointer">Batal</button>
           <button id="btnParseImport" type="button" class="px-3.5 py-2 rounded-xl bg-slate-100 border border-slate-200 font-semibold cursor-pointer">Preview</button>
-          <button id="btnConfirmImport" type="button" disabled class="px-4 py-2 rounded-xl font-bold bg-[#b91c1c] text-white disabled:opacity-40 cursor-pointer">Terapkan</button>
+          <button id="btnConfirmImport" type="button" disabled class="px-4 py-2 rounded-xl font-bold bg-[#2563eb] text-white disabled:opacity-40 cursor-pointer">Replace &amp; Simpan</button>
         </div>
       </div>
     </div>
@@ -1112,7 +1148,9 @@
 
     document.getElementById("btnAddRecord").addEventListener("click", () => {
       document.getElementById("recEditId").value = ""; document.getElementById("recordForm").reset();
+      document.getElementById("recDate").value = state.activeDate;
       document.getElementById("recTarget").value = state.settings.defaultTarget;
+      updateRecordLivePreview();
       document.getElementById("recordModal").classList.remove("hidden");
     });
     document.getElementById("btnAddRecordDb").addEventListener("click", () => document.getElementById("btnAddRecord").click());
@@ -1123,13 +1161,14 @@
       const editId = document.getElementById("recEditId").value;
       await upsertRecordToFirestore({
         id: editId || `rec_${state.activeDate}_${Date.now()}`,
-        date: state.activeDate,
+        date: document.getElementById("recDate").value || state.activeDate,
         empId: document.getElementById("recEmpId").value.trim(),
         div: Number(document.getElementById("recDiv").value) || 1,
         name: document.getElementById("recName").value.trim().toUpperCase(),
         brand: document.getElementById("recBrand").value.trim().toUpperCase(),
         target: Number(document.getElementById("recTarget").value) || 0,
         total: Number(document.getElementById("recTotal").value) || 0,
+        discount: Number(document.getElementById("recDiscount").value) || 0,
         qty: Number(document.getElementById("recQty").value) || 0,
         struk: Number(document.getElementById("recStruk").value) || 0,
         sample: false
@@ -1173,58 +1212,210 @@
       }
     });
 
+    function parseIdDateToIso(val) {
+      if (!val) return null;
+      if (val instanceof Date && !isNaN(val)) {
+        return val.toISOString().slice(0, 10);
+      }
+      const s = String(val).trim();
+      const m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+      if (m) return `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
+      if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+      return null;
+    }
+
+    function toNum(v) {
+      if (typeof v === "number") return Number.isFinite(v) ? v : 0;
+      const cleaned = String(v ?? "").replace(/[^0-9.-]/g, "");
+      return Number(cleaned) || 0;
+    }
+
+    function parseKpiMatrix(rows, fallbackDate) {
+      let detectedDate = fallbackDate;
+      for (let r = 0; r < Math.min(rows.length, 5); r++) {
+        const row = rows[r] || [];
+        for (let c = 0; c < row.length; c++) {
+          const cell = String(row[c] ?? "").trim().toLowerCase();
+          if (cell === "fromdate" || cell === "todate") {
+            const iso = parseIdDateToIso(row[c + 1]);
+            if (iso) { detectedDate = iso; break; }
+          }
+        }
+      }
+
+      const headerIdx = rows.findIndex(r => (r || []).some(cell => String(cell ?? "").trim().toLowerCase() === "particulars"));
+      const parsed = [];
+
+      if (headerIdx >= 0) {
+        for (let i = headerIdx + 1; i < rows.length; i++) {
+          const row = rows[i] || [];
+          const particulars = String(row[0] ?? "").trim();
+          if (!particulars || /^total$/i.test(particulars)) continue;
+          const dashIdx = particulars.indexOf("-");
+          const empId = dashIdx > -1 ? particulars.slice(0, dashIdx).trim() : particulars;
+          const name = (dashIdx > -1 ? particulars.slice(dashIdx + 1) : particulars).trim().toUpperCase();
+          const target = toNum(row[1]);
+          const total = toNum(row[2]);
+          const qty = toNum(row[3]);
+          const discount = toNum(row[4]);
+          const struk = toNum(row[7]);
+          parsed.push({
+            id: `kpi_${detectedDate}_${empId || i}`,
+            date: detectedDate,
+            div: 1,
+            empId,
+            name,
+            brand: "KPI SUMMARY",
+            target,
+            total,
+            discount,
+            qty,
+            struk,
+            sample: false
+          });
+        }
+      }
+      return { detectedDate, rows: parsed };
+    }
+
+    function renderImportPreview() {
+      const targetDate = document.getElementById("importDateInput").value || state.activeDate;
+      const existsCount = (state.recordsByDate[targetDate] || []).length;
+      const mode = document.getElementById("importModeSelect").value;
+      const modeNote = mode === "replace_date"
+        ? (existsCount ? `Tanggal ${targetDate} sudah ada (${existsCount} SP) → AKAN DI-REPLACE.` : `Tanggal ${targetDate} belum ada → akan dibuat baru.`)
+        : `Mode Gabung/Update by Employee ID pada ${targetDate}.`;
+      document.getElementById("importPreviewHeader").textContent = `Siap import ${pendingImportRows.length} baris • ${modeNote}`;
+      document.getElementById("btnConfirmImport").disabled = pendingImportRows.length === 0;
+      document.getElementById("importPreviewBody").innerHTML = pendingImportRows.slice(0, 20).map(r => {
+        const upt = r.struk ? (r.qty / r.struk).toFixed(2) : "0.00";
+        return `<tr>
+          <td class="py-1.5 px-2.5 font-mono">${escapeHtml(r.empId)}</td>
+          <td class="py-1.5 px-2.5 font-semibold">${escapeHtml(r.name)}</td>
+          <td class="py-1.5 px-2.5">${r.div}</td>
+          <td class="py-1.5 px-2.5 text-right tabular-nums">${formatNum(r.target)}</td>
+          <td class="py-1.5 px-2.5 text-right tabular-nums font-bold">${formatNum(r.total)}</td>
+          <td class="py-1.5 px-2.5 text-right tabular-nums">${formatNum(r.qty)}</td>
+          <td class="py-1.5 px-2.5 text-right tabular-nums">${formatNum(r.struk)}</td>
+          <td class="py-1.5 px-2.5 text-right tabular-nums">${upt}</td>
+        </tr>`;
+      }).join("");
+    }
+
+    function updateRecordLivePreview() {
+      const target = toNum(document.getElementById("recTarget").value);
+      const total = toNum(document.getElementById("recTotal").value);
+      const qty = toNum(document.getElementById("recQty").value);
+      const struk = toNum(document.getElementById("recStruk").value);
+      const ach = target > 0 ? (total / target) * 100 : 0;
+      const upt = struk > 0 ? qty / struk : 0;
+      document.getElementById("recordLivePreview").innerHTML = `
+        <span>Ach: <strong style="color:${getStatusColor(ach)}">${formatPct(ach)}</strong> (${getCategory(ach)})</span>
+        <span>UPT: <strong>${upt.toFixed(2)}</strong></span>
+        <span>ATV: <strong>${formatIDR(struk ? total / struk : 0)}</strong></span>
+      `;
+    }
+    ["recTarget", "recTotal", "recQty", "recStruk"].forEach(id => {
+      document.getElementById(id).addEventListener("input", updateRecordLivePreview);
+    });
+
     document.getElementById("btnOpenImport").addEventListener("click", () => {
-      pendingImportRows = []; document.getElementById("importPreviewHeader").textContent = "";
+      pendingImportRows = [];
+      document.getElementById("importDateInput").value = state.activeDate;
+      document.getElementById("importFileNameBadge").textContent = "";
+      document.getElementById("importPreviewHeader").textContent = "";
+      document.getElementById("importPreviewBody").innerHTML = "";
       document.getElementById("btnConfirmImport").disabled = true;
       document.getElementById("importModal").classList.remove("hidden");
     });
-    document.getElementById("btnParseImport").addEventListener("click", () => {
-      const lines = document.getElementById("importTextarea").value.trim().split(/\r?\n/).filter(Boolean);
-      const delim = lines[0]?.includes("\t") ? "\t" : ",";
-      const start = /employee|nama|rank/i.test(lines[0] || "") ? 1 : 0;
-      pendingImportRows = lines.slice(start).map((l, i) => {
-        const c = l.split(delim).map(x => x.trim().replace(/^"|"$/g, ""));
-        const hasRank = c.length >= 9;
-        return {
-          id: `imp_${state.activeDate}_${Date.now()}_${i}`,
-          date: state.activeDate,
-          div: Number(c[hasRank ? 1 : 0]) || 1,
-          empId: c[hasRank ? 2 : 1] || "",
-          name: (c[hasRank ? 3 : 2] || "").toUpperCase(),
-          brand: (c[hasRank ? 4 : 3] || "-").toUpperCase(),
-          target: Number(String(c[hasRank ? 5 : 4] || state.settings.defaultTarget).replace(/[^0-9]/g, "")) || state.settings.defaultTarget,
-          total: Number(String(c[hasRank ? 8 : 5] || 0).replace(/[^0-9]/g, "")) || 0,
-          qty: Number(c[9] || 0) || 0,
-          struk: Number(c[10] || 0) || 0,
-          sample: false
-        };
-      }).filter(r => r.name || r.empId);
-      document.getElementById("importPreviewHeader").textContent = `Siap import ${pendingImportRows.length} baris.`;
-      document.getElementById("btnConfirmImport").disabled = pendingImportRows.length === 0;
+
+    document.getElementById("importFileInput").addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      document.getElementById("importFileNameBadge").textContent = file.name;
+      const buf = await file.arrayBuffer();
+      const wb = XLSX.read(buf, { type: "array" });
+      const sheetName = wb.SheetNames[0];
+      const rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { header: 1, raw: true, defval: "" });
+      const { detectedDate, rows: parsed } = parseKpiMatrix(rows, document.getElementById("importDateInput").value || state.activeDate);
+      document.getElementById("importDateInput").value = detectedDate;
+      pendingImportRows = parsed;
+      document.getElementById("importTextarea").value = rows.map(r => r.join("\t")).join("\n");
+      renderImportPreview();
     });
+
+    document.getElementById("btnParseImport").addEventListener("click", () => {
+      const rawText = document.getElementById("importTextarea").value.trim();
+      if (!rawText) return;
+      const delim = rawText.includes("\t") ? "\t" : ",";
+      const rows = rawText.split(/\r?\n/).filter(Boolean).map(l => l.split(delim).map(x => x.trim().replace(/^"|"$/g, "")));
+      const fallbackDate = document.getElementById("importDateInput").value || state.activeDate;
+      const hasKpiHeader = rows.some(r => r.some(c => String(c).toLowerCase() === "particulars"));
+      if (hasKpiHeader) {
+        const { detectedDate, rows: parsed } = parseKpiMatrix(rows, fallbackDate);
+        document.getElementById("importDateInput").value = detectedDate;
+        pendingImportRows = parsed;
+      } else {
+        const start = /employee|nama|rank/i.test(rows[0]?.join(" ") || "") ? 1 : 0;
+        pendingImportRows = rows.slice(start).map((c, i) => {
+          const hasRank = c.length >= 9;
+          return {
+            id: `imp_${fallbackDate}_${i}`,
+            date: fallbackDate,
+            div: Number(c[hasRank ? 1 : 0]) || 1,
+            empId: c[hasRank ? 2 : 1] || "",
+            name: (c[hasRank ? 3 : 2] || "").toUpperCase(),
+            brand: (c[hasRank ? 4 : 3] || "KPI SUMMARY").toUpperCase(),
+            target: toNum(c[hasRank ? 5 : 4]) || state.settings.defaultTarget,
+            total: toNum(c[hasRank ? 8 : 5]) || 0,
+            discount: 0,
+            qty: toNum(c[9]),
+            struk: toNum(c[10]),
+            sample: false
+          };
+        }).filter(r => r.name || r.empId);
+      }
+      renderImportPreview();
+    });
+
+    document.getElementById("importModeSelect").addEventListener("change", () => {
+      if (pendingImportRows.length) renderImportPreview();
+    });
+
     document.getElementById("btnConfirmImport").addEventListener("click", async () => {
       const mode = document.getElementById("importModeSelect").value;
-      const dateKey = state.activeDate;
+      const dateKey = document.getElementById("importDateInput").value || state.activeDate;
       const current = state.recordsByDate[dateKey] || [];
       const ops = [];
-      if (mode === "replace") {
+
+      if (mode === "replace_date") {
         current.forEach(r => ops.push({ type: "delete", id: r.id }));
-        const nextList = pendingImportRows.map(r => ({ ...r, date: dateKey }));
+        const nextList = pendingImportRows.map((r, i) => ({
+          ...r,
+          id: `kpi_${dateKey}_${r.empId || i}`,
+          date: dateKey
+        }));
         nextList.forEach(r => ops.push({ type: "set", id: r.id, data: r }));
         state.recordsByDate[dateKey] = nextList;
       } else {
         const map = new Map(current.map(r => [r.empId, r]));
-        pendingImportRows.forEach(row => {
+        pendingImportRows.forEach((row, i) => {
           const prev = map.get(row.empId);
-          const merged = prev ? { ...prev, ...row, id: prev.id, date: dateKey } : { ...row, date: dateKey };
-          map.set(row.empId, merged); ops.push({ type: "set", id: merged.id, data: merged });
+          const merged = prev
+            ? { ...prev, ...row, id: prev.id, date: dateKey }
+            : { ...row, id: `kpi_${dateKey}_${row.empId || i}`, date: dateKey };
+          map.set(row.empId, merged);
+          ops.push({ type: "set", id: merged.id, data: merged });
         });
         state.recordsByDate[dateKey] = [...map.values()];
       }
-      saveCache(); renderAll();
+
+      state.activeDate = dateKey;
+      saveCache();
+      renderAll();
       document.getElementById("importModal").classList.add("hidden");
       await commitBatchToFirestore(ops);
-      toast("Import tersinkron ke Firestore", "success");
+      toast(`Data tanggal ${dateKey} berhasil di-replace & disimpan ke Firestore`, "success");
     });
 
     renderAll();
