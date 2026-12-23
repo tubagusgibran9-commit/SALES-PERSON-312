@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:," />
   <title>Report Sales Person & UPT 2026 — MDS 312</title>
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
@@ -263,7 +264,6 @@
                 <th class="py-3 px-3 w-44">Ach (%)</th>
                 <th class="py-3 px-3 w-28 text-center">Category</th>
                 <th class="py-3 px-3 text-right">Total Sales</th>
-                <th class="py-3 px-3 w-24 text-center no-print">Aksi</th>
               </tr>
             </thead>
             <tbody id="rankTableBody" class="divide-y divide-slate-100 text-xs"></tbody>
@@ -891,10 +891,6 @@
             </td>
             <td class="py-2.5 px-3 text-center"><span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${ui.pillBg}">${r.category}</span></td>
             <td class="py-2.5 px-3 text-right font-extrabold tabular-nums text-slate-900">${formatNum(r.total)}</td>
-            <td class="py-2.5 px-3 text-center no-print whitespace-nowrap">
-              <button type="button" data-edit="${r.id}" class="px-2 py-1 rounded-lg text-[11px] font-semibold text-blue-600 hover:bg-blue-50 cursor-pointer">Edit</button>
-              <button type="button" data-del="${r.id}" class="px-2 py-1 rounded-lg text-[11px] font-semibold text-rose-600 hover:bg-rose-50 cursor-pointer">Hapus</button>
-            </td>
           </tr>
         `;
       }).join("");
@@ -906,25 +902,9 @@
           <td class="py-3 px-3 tabular-nums" style="color:${getStatusColor(fAch)}">${formatPct(fAch)}</td>
           <td class="py-3 px-3 text-center">—</td>
           <td class="py-3 px-3 text-right tabular-nums">${formatNum(fSales)}</td>
-          <td class="no-print"></td>
         </tr>
       ` : "";
 
-      document.querySelectorAll("[data-edit]").forEach(btn => btn.addEventListener("click", () => {
-        const item = (state.recordsByDate[state.activeDate] || []).find(x => x.id === btn.dataset.edit);
-        if (!item) return;
-        document.getElementById("recEditId").value = item.id;
-        document.getElementById("recEmpId").value = item.empId;
-        document.getElementById("recDiv").value = String(item.div);
-        document.getElementById("recName").value = item.name;
-        document.getElementById("recBrand").value = item.brand;
-        document.getElementById("recTarget").value = item.target;
-        document.getElementById("recTotal").value = item.total;
-        document.getElementById("recQty").value = item.qty || 0;
-        document.getElementById("recStruk").value = item.struk || 0;
-        document.getElementById("recordModal").classList.remove("hidden");
-      }));
-      document.querySelectorAll("[data-del]").forEach(btn => btn.addEventListener("click", () => deleteRecordFromFirestore(btn.dataset.del)));
 
       renderDivisiTab(ranked);
       renderSummaryTab(ranked);
