@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Report Sales Person & UPT 2026 — MDS 312</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; min-height: 100%; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .scrollbar-thin::-webkit-scrollbar { height: 6px; width: 6px; }
+    .scrollbar-thin::-webkit-scrollbar-thumb {
+      background: color-mix(in srgb, var(--muted-foreground) 35%, transparent);
+      border-radius: 9999px;
+    }
+    .tier-card { transition: transform 140ms ease, border-color 140ms ease, box-shadow 140ms ease; }
+    .tier-card:hover { transform: translateY(-1px); }
+    .tier-card.active { box-shadow: 0 0 0 2px var(--primary); border-color: var(--primary); }
+    .tab-btn { position: relative; transition: color 140ms ease, background-color 140ms ease; }
+    .tab-btn.active { color: var(--primary); background: color-mix(in srgb, var(--primary) 10%, transparent); }
+    .tab-btn.active::after {
+      content: ""; position: absolute; left: 10px; right: 10px; bottom: 0;
+      height: 2px; border-radius: 9999px; background: var(--primary);
+    }
+    .modal-backdrop { background: rgba(0, 0, 0, 0.55); backdrop-filter: blur(2px); }
+    .row-hover { transition: background-color 120ms ease; }
+    .row-hover:hover { background: color-mix(in srgb, var(--primary) 6%, transparent); }
+    .toast-anim { animation: toastIn 220ms cubic-bezier(0.2, 0.9, 0.2, 1); }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #ffffff !important; color: #111827 !important; }
+      .print-flat { border: 1px solid #d1d5db !important; box-shadow: none !important; background: #ffffff !important; }
+      .print-show { display: block !important; }
+      table { font-size: 11px !important; }
+      @page { size: landscape; margin: 10mm; }
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased">
+  <div id="app" class="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-5 space-y-4">
+
+    <!-- Header -->
+    <header class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 print-flat">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <div class="flex items-start gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 3v18h18"/><path d="M7 14l4-4 4 4 5-6"/>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <h1 id="storeTitleDisplay" class="text-lg sm:text-xl font-bold tracking-tight truncate">Report Sales Person &amp; UPT 2026</h1>
+              <span id="storeCodeBadge" class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)]">MDS 312</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-xs text-[var(--muted-foreground)]">
+              <span class="inline-flex items-center gap-1.5">
+                <span>Periode:</span>
+                <strong id="periodDisplay" class="text-[var(--foreground)] font-semibold">December 2026</strong>
+              </span>
+              <span class="hidden sm:inline opacity-40">|</span>
+              <label class="inline-flex items-center gap-1.5 no-print">
+                <span>Tanggal:</span>
+                <input id="activeDateInput" type="date"
+                  class="bg-[var(--background)] border border-[var(--border)] rounded-md px-2 py-0.5 text-xs text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-[var(--primary)]" />
+              </label>
+              <span id="activeDatePrint" class="hidden print-show"></span>
+              <span class="hidden sm:inline opacity-40">|</span>
+              <span id="syncIndicator" class="text-xs text-[var(--muted-foreground)]">Menghubungkan Firestore...</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 no-print">
+          <button id="btnAddRecord" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition cursor-pointer">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>
+            Input Sales
+          </button>
+          <button id="btnOpenImport" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 transition cursor-pointer">
+            Import / Paste Sheet
+          </button>
+          <button id="btnOpenWA" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 transition cursor-pointer">
+            Ringkasan WA
+          </button>
+          <div class="relative">
+            <button id="btnExportMenu" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 transition cursor-pointer">
+              Export
+            </button>
+            <div id="exportDropdown" class="hidden absolute right-0 mt-1.5 w-48 bg-[var(--card)] border border-[var(--border)] rounded-lg shadow-lg z-30 py-1 text-xs">
+              <button type="button" data-export="csv" class="w-full text-left px-3 py-2 hover:bg-[var(--secondary)] cursor-pointer">Export CSV (Excel)</button>
+              <button type="button" data-export="xls" class="w-full text-left px-3 py-2 hover:bg-[var(--secondary)] cursor-pointer">Export Excel (.xls)</button>
+              <button type="button" data-export="print" class="w-full text-left px-3 py-2 hover:bg-[var(--secondary)] cursor-pointer">Cetak / Simpan PDF</button>
+              <div class="border-t border-[var(--border)] my-1"></div>
+              <button type="button" data-export="template" class="w-full text-left px-3 py-2 hover:bg-[var(--secondary)] cursor-pointer text-[var(--muted-foreground)]">Unduh Template CSV</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <nav class="mt-4 pt-3 border-t border-[var(--border)] flex items-center gap-1 overflow-x-auto scrollbar-thin whitespace-nowrap no-print">
+        <button type="button" data-tab="rank" class="tab-btn active px-3 py-2 rounded-lg text-xs font-semibold cursor-pointer">Performance By Rank By Day</button>
+        <button type="button" data-tab="divisi" class="tab-btn px-3 py-2 rounded-lg text-xs font-semibold text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">Performance By Divisi</button>
+        <button type="button" data-tab="summary" class="tab-btn px-3 py-2 rounded-lg text-xs font-semibold text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">Summary &amp; Sales UPT</button>
+        <button type="button" data-tab="database" class="tab-btn px-3 py-2 rounded-lg text-xs font-semibold text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">Database &amp; Target</button>
+        <button type="button" data-tab="settings" class="tab-btn px-3 py-2 rounded-lg text-xs font-semibold text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">Pengaturan</button>
+      </nav>
+    </header>
+
+    <section id="kpiStrip" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></section>
+
+    <!-- TAB 1 -->
+    <main id="tab-rank" class="space-y-4">
+      <section class="grid grid-cols-1 xl:grid-cols-12 gap-3 items-stretch">
+        <div id="tierCardsContainer" class="xl:col-span-9 grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+        <div class="xl:col-span-3 bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 flex flex-col justify-between gap-2 print-flat">
+          <div class="space-y-1.5 text-xs">
+            <div class="font-semibold text-[var(--foreground)] mb-1">Keterangan Indikator</div>
+            <div class="flex items-center gap-2"><span class="w-3.5 h-2.5 rounded-sm" style="background: var(--success);"></span><span>Ach &gt; 100%</span></div>
+            <div class="flex items-center gap-2"><span class="w-3.5 h-2.5 rounded-sm" style="background: var(--warning);"></span><span id="legendYellowText">80% – 100%</span></div>
+            <div class="flex items-center gap-2"><span class="w-3.5 h-2.5 rounded-sm" style="background: var(--error);"></span><span id="legendRedText">&lt; 80%</span></div>
+          </div>
+          <div class="pt-2 border-t border-[var(--border)] flex items-center justify-between text-xs">
+            <span class="text-[var(--muted-foreground)]">Status Data</span>
+            <span id="dataBadgeHint" class="font-medium tabular-nums">0 SP</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 no-print">
+        <div class="flex flex-col md:flex-row md:items-center gap-2.5">
+          <input id="searchInput" type="text" placeholder="Cari Employee Name, ID, atau Brand..."
+            class="flex-1 px-3 py-2 rounded-lg text-xs bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="divFilter" class="px-2.5 py-2 rounded-lg text-xs bg-[var(--background)] border border-[var(--border)]">
+              <option value="ALL">Semua Divisi</option>
+              <option value="1">DIV 1</option><option value="2">DIV 2</option><option value="3">DIV 3</option><option value="4">DIV 4</option><option value="5">DIV 5</option>
+            </select>
+            <select id="typeFilter" class="px-2.5 py-2 rounded-lg text-xs bg-[var(--background)] border border-[var(--border)]">
+              <option value="ALL">Semua SP</option><option value="BAZAAR">Bazaar Only</option><option value="REGULAR">Reguler Only</option>
+            </select>
+            <select id="sortSelect" class="px-2.5 py-2 rounded-lg text-xs bg-[var(--background)] border border-[var(--border)]">
+              <option value="rank_asc">Urut: Rank (Tertinggi)</option>
+              <option value="total_asc">Urut: Sales Terendah</option>
+              <option value="ach_desc">Urut: Ach % Tertinggi</option>
+              <option value="ach_asc">Urut: Ach % Terendah</option>
+              <option value="name_asc">Urut: Nama A–Z</option>
+              <option value="div_asc">Urut: Divisi</option>
+            </select>
+            <button id="btnResetFilters" type="button" class="hidden px-2.5 py-2 rounded-lg text-xs border border-[var(--border)] cursor-pointer">Reset Filter</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden print-flat">
+        <div class="px-4 py-3 border-b border-[var(--border)] flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <h2 class="text-sm font-bold">Leaderboard Harian Sales Person</h2>
+            <span id="filteredCountPill" class="px-2 py-0.5 rounded-full text-xs bg-[var(--secondary)] tabular-nums">0 SP</span>
+          </div>
+          <div id="filteredTotalsText" class="text-xs text-[var(--muted-foreground)] tabular-nums"></div>
+        </div>
+        <div class="overflow-x-auto scrollbar-thin">
+          <table class="w-full text-left border-collapse min-w-[780px]">
+            <thead>
+              <tr class="border-b border-[var(--border)] bg-[var(--secondary)] text-[var(--muted-foreground)] text-xs font-semibold uppercase">
+                <th class="py-2.5 px-3 w-16 text-center">Rank</th>
+                <th class="py-2.5 px-2 w-16 text-center">DIV</th>
+                <th class="py-2.5 px-3 w-28">Employee ID</th>
+                <th class="py-2.5 px-3">Employee Name</th>
+                <th class="py-2.5 px-3">Job Title / Brand</th>
+                <th class="py-2.5 px-3 text-right">Target By Day</th>
+                <th class="py-2.5 px-3 w-40">Ach (%)</th>
+                <th class="py-2.5 px-3 w-28 text-center">Category</th>
+                <th class="py-2.5 px-3 text-right">Total Sales</th>
+                <th class="py-2.5 px-3 w-20 text-center no-print">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="rankTableBody" class="divide-y divide-[var(--border)] text-xs"></tbody>
+            <tfoot id="rankTableFoot" class="border-t-2 border-[var(--border)] bg-[var(--secondary)] text-xs font-semibold"></tfoot>
+          </table>
+        </div>
+        <div id="rankEmptyState" class="hidden py-12 px-4 text-center text-xs text-[var(--muted-foreground)]">Tidak ada data yang cocok.</div>
+      </section>
+    </main>
+
+    <!-- TAB 2 -->
+    <main id="tab-divisi" class="hidden space-y-4">
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="lg:col-span-7 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 print-flat">
+          <h2 class="text-sm font-bold mb-3">Perbandingan Sales vs Target per Divisi</h2>
+          <div id="divBarChart"></div>
+        </div>
+        <div class="lg:col-span-5 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 print-flat">
+          <h2 class="text-sm font-bold mb-3">Distribusi Level per Divisi</h2>
+          <div id="divTierStacked" class="space-y-3"></div>
+        </div>
+      </section>
+      <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden print-flat">
+        <div class="overflow-x-auto scrollbar-thin">
+          <table class="w-full text-left border-collapse min-w-[760px]">
+            <thead>
+              <tr class="border-b border-[var(--border)] bg-[var(--secondary)] text-[var(--muted-foreground)] text-xs font-semibold uppercase">
+                <th class="py-2.5 px-3">Divisi</th><th class="py-2.5 px-3 text-center">SP</th>
+                <th class="py-2.5 px-3 text-right">Target</th><th class="py-2.5 px-3 text-right">Sales</th>
+                <th class="py-2.5 px-3 w-40">Ach (%)</th><th class="py-2.5 px-3 text-right">Avg / SP</th>
+                <th class="py-2.5 px-3 text-center">Tier (D/G/S/St)</th><th class="py-2.5 px-3">Top Performer</th>
+              </tr>
+            </thead>
+            <tbody id="divTableBody" class="divide-y divide-[var(--border)] text-xs"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <!-- TAB 3 -->
+    <main id="tab-summary" class="hidden space-y-4">
+      <section id="uptKpiGrid" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></section>
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="lg:col-span-5 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 print-flat">
+          <h2 class="text-sm font-bold mb-3">Proporsi Salescore Level</h2>
+          <div id="donutChartContainer" class="flex items-center gap-4"></div>
+        </div>
+        <div class="lg:col-span-7 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 print-flat">
+          <h2 class="text-sm font-bold mb-3">Top 10 Brand / Counter</h2>
+          <div id="brandChartContainer" class="space-y-2.5"></div>
+        </div>
+      </section>
+      <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 print-flat">
+        <h2 class="text-sm font-bold mb-3">Tren Penjualan Harian</h2>
+        <div id="dailyTrendChart"></div>
+      </section>
+      <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden print-flat">
+        <div class="overflow-x-auto scrollbar-thin">
+          <table class="w-full text-left border-collapse min-w-[680px]">
+            <thead>
+              <tr class="border-b border-[var(--border)] bg-[var(--secondary)] text-[var(--muted-foreground)] text-xs font-semibold uppercase">
+                <th class="py-2.5 px-3">Brand</th><th class="py-2.5 px-3 text-center">SP</th>
+                <th class="py-2.5 px-3 text-right">Target</th><th class="py-2.5 px-3 text-right">Sales</th>
+                <th class="py-2.5 px-3 text-right">Ach %</th><th class="py-2.5 px-3 text-right">Qty</th>
+                <th class="py-2.5 px-3 text-right">Struk</th><th class="py-2.5 px-3 text-right">UPT</th><th class="py-2.5 px-3 text-right">ATV</th>
+              </tr>
+            </thead>
+            <tbody id="brandTableBody" class="divide-y divide-[var(--border)] text-xs"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <!-- TAB 4 -->
+    <main id="tab-database" class="hidden space-y-4">
+      <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 print-flat">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-3">
+          <h2 class="text-sm font-bold">Quick Edit Database &amp; Target Harian</h2>
+          <div class="flex flex-wrap items-center gap-2 no-print">
+            <input id="dbSearchInput" type="text" placeholder="Filter nama / ID..." class="px-3 py-1.5 rounded-lg text-xs bg-[var(--background)] border border-[var(--border)]" />
+            <button id="btnBulkTarget" type="button" class="px-3 py-1.5 rounded-lg text-xs bg-[var(--secondary)] border border-[var(--border)] cursor-pointer">Set Target Massal</button>
+            <button id="btnAddRecordDb" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer">+ Tambah SP</button>
+          </div>
+        </div>
+        <div class="overflow-x-auto scrollbar-thin border border-[var(--border)] rounded-lg">
+          <table class="w-full text-left border-collapse min-w-[820px]">
+            <thead>
+              <tr class="border-b border-[var(--border)] bg-[var(--secondary)] text-[var(--muted-foreground)] text-xs font-semibold uppercase">
+                <th class="py-2.5 px-3 w-16">DIV</th><th class="py-2.5 px-3 w-28">ID</th><th class="py-2.5 px-3">Nama</th>
+                <th class="py-2.5 px-3">Brand</th><th class="py-2.5 px-3 text-right w-32">Target</th>
+                <th class="py-2.5 px-3 text-right w-32">Sales</th><th class="py-2.5 px-3 text-right w-20">Qty</th>
+                <th class="py-2.5 px-3 text-right w-20">Struk</th><th class="py-2.5 px-3 text-right w-24">UPT</th>
+                <th class="py-2.5 px-3 text-center w-16 no-print">Hapus</th>
+              </tr>
+            </thead>
+            <tbody id="dbTableBody" class="divide-y divide-[var(--border)] text-xs"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <!-- TAB 5 -->
+    <main id="tab-settings" class="hidden space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3 text-xs">
+          <h2 class="text-sm font-bold">Identitas Toko &amp; Laporan</h2>
+          <label class="block"><span class="text-[var(--muted-foreground)] block mb-1">Judul</span><input id="setStoreTitle" type="text" class="w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
+          <div class="grid grid-cols-2 gap-3">
+            <label class="block"><span class="text-[var(--muted-foreground)] block mb-1">Kode Toko</span><input id="setStoreCode" type="text" class="w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
+            <label class="block"><span class="text-[var(--muted-foreground)] block mb-1">Periode</span><input id="setPeriod" type="text" class="w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
+          </div>
+          <label class="block"><span class="text-[var(--muted-foreground)] block mb-1">Target Harian Default</span><input id="setDefaultTarget" type="number" min="0" step="50000" class="w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
+        </section>
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3 text-xs">
+          <h2 class="text-sm font-bold">Batas Salescore Level (%)</h2>
+          <div class="grid grid-cols-3 gap-3">
+            <label class="block"><span class="text-[var(--muted-foreground)] block mb-1">Diamond (&gt;)</span><input id="setTierDiamond" type="number" class="w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
+            <label class="block"><span class="text-[var(--muted-foreground)] block mb-1">Gold (&ge;)</span><input id="setTierGold" type="number" class="w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
+            <label class="block"><span class="text-[var(--muted-foreground)] block mb-1">Silver (&ge;)</span><input id="setTierSilver" type="number" class="w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" /></label>
+          </div>
+          <button id="btnSaveSettings" type="button" class="px-4 py-2 rounded-lg font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer">Simpan ke Firestore</button>
+        </section>
+      </div>
+      <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="text-xs text-[var(--muted-foreground)]">Project: <strong>sales-person-c9aeb</strong> &bull; Sinkronisasi otomatis dengan Firestore + cache lokal.</div>
+        <div class="flex gap-2">
+          <button id="btnResetDemo" type="button" class="px-3 py-2 rounded-lg text-xs bg-[var(--secondary)] border border-[var(--border)] cursor-pointer">Seed Data Awal ke Firestore</button>
+          <button id="btnClearDate" type="button" class="px-3 py-2 rounded-lg text-xs border border-[var(--border)] cursor-pointer" style="color:var(--error);">Kosongkan Tanggal Aktif</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modals -->
+  <div id="recordModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-3">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl shadow-2xl w-full max-w-lg overflow-hidden">
+      <div class="px-4 py-3 border-b border-[var(--border)] flex items-center justify-between">
+        <h3 id="recordModalTitle" class="text-sm font-bold">Input Sales Person</h3>
+        <button type="button" data-close="recordModal" class="cursor-pointer">✕</button>
+      </div>
+      <form id="recordForm" class="p-4 space-y-3 text-xs">
+        <input id="recEditId" type="hidden" />
+        <div class="grid grid-cols-2 gap-3">
+          <input id="recEmpId" required placeholder="Employee ID" class="px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" />
+          <select id="recDiv" class="px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+            <option value="1">DIV 1</option><option value="2">DIV 2</option><option value="3">DIV 3</option><option value="4">DIV 4</option><option value="5">DIV 5</option>
+          </select>
+        </div>
+        <input id="recName" required placeholder="Employee Name" class="w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] uppercase" />
+        <input id="recBrand" required placeholder="Brand" class="w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] uppercase" />
+        <div class="grid grid-cols-2 gap-3">
+          <input id="recTarget" type="number" min="0" required placeholder="Target" class="px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" />
+          <input id="recTotal" type="number" min="0" required placeholder="Total Sales" class="px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <input id="recQty" type="number" min="0" value="0" placeholder="Qty" class="px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" />
+          <input id="recStruk" type="number" min="0" value="0" placeholder="Struk" class="px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" />
+        </div>
+        <div id="recordLivePreview" class="bg-[var(--secondary)] rounded-lg p-3 flex justify-between"></div>
+        <div class="flex justify-end gap-2">
+          <button type="button" data-close="recordModal" class="px-3.5 py-2 rounded-lg border border-[var(--border)] cursor-pointer">Batal</button>
+          <button type="submit" class="px-4 py-2 rounded-lg font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="detailModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-3">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl shadow-2xl w-full max-w-md overflow-hidden">
+      <div class="px-4 py-3 border-b border-[var(--border)] flex items-center justify-between">
+        <h3 class="text-sm font-bold">Detail Sales Person</h3>
+        <button type="button" data-close="detailModal" class="cursor-pointer">✕</button>
+      </div>
+      <div id="detailModalBody" class="p-4 space-y-3 text-xs"></div>
+    </div>
+  </div>
+
+  <div id="importModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-3">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl shadow-2xl w-full max-w-2xl overflow-hidden">
+      <div class="px-4 py-3 border-b border-[var(--border)] flex items-center justify-between">
+        <h3 class="text-sm font-bold">Import ke Firestore</h3>
+        <button type="button" data-close="importModal" class="cursor-pointer">✕</button>
+      </div>
+      <div class="p-4 space-y-3 text-xs">
+        <div class="flex flex-wrap gap-2">
+          <label class="px-3 py-2 rounded-lg bg-[var(--secondary)] border border-[var(--border)] cursor-pointer">
+            Pilih CSV <input id="importFileInput" type="file" accept=".csv,.tsv,.txt" class="hidden" />
+          </label>
+          <select id="importModeSelect" class="px-2.5 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+            <option value="replace">Ganti data tanggal aktif</option>
+            <option value="merge">Gabung / Update by Employee ID</option>
+          </select>
+        </div>
+        <textarea id="importTextarea" rows="6" placeholder="Tempel TSV/CSV dari Google Sheets..." class="w-full p-3 rounded-lg bg-[var(--background)] border border-[var(--border)] font-mono"></textarea>
+        <div id="importPreviewHeader" class="font-semibold"></div>
+        <div class="flex justify-end gap-2">
+          <button type="button" data-close="importModal" class="px-3.5 py-2 rounded-lg border border-[var(--border)] cursor-pointer">Batal</button>
+          <button id="btnParseImport" type="button" class="px-3.5 py-2 rounded-lg bg-[var(--secondary)] border border-[var(--border)] cursor-pointer">Preview</button>
+          <button id="btnConfirmImport" type="button" disabled class="px-4 py-2 rounded-lg font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] disabled:opacity-40 cursor-pointer">Terapkan</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="waModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-3">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl shadow-2xl w-full max-w-lg overflow-hidden">
+      <div class="px-4 py-3 border-b border-[var(--border)] flex items-center justify-between">
+        <h3 class="text-sm font-bold">Ringkasan WhatsApp</h3>
+        <button type="button" data-close="waModal" class="cursor-pointer">✕</button>
+      </div>
+      <div class="p-4 space-y-3 text-xs">
+        <textarea id="waPreviewText" rows="14" readonly class="w-full p-3 rounded-lg bg-[var(--background)] border border-[var(--border)] font-mono"></textarea>
+        <div class="flex justify-end gap-2">
+          <button type="button" data-close="waModal" class="px-3.5 py-2 rounded-lg border border-[var(--border)] cursor-pointer">Tutup</button>
+          <button id="btnCopyWA" type="button" class="px-4 py-2 rounded-lg font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer">Salin</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 pointer-events-none no-print"></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+    import { getAnalytics, isSupported as isAnalyticsSupported, logEvent } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-analytics.js";
+    import {
+      getFirestore, collection, doc, setDoc, deleteDoc,
+      onSnapshot, writeBatch, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyA1qUYLNwN2FnIOshwwzG91FmWPcAjnGEE",
+      authDomain: "sales-person-c9aeb.firebaseapp.com",
+      projectId: "sales-person-c9aeb",
+      storageBucket: "sales-person-c9aeb.firebasestorage.app",
+      messagingSenderId: "860645565737",
+      appId: "1:860645565737:web:b3dd7ae6e7ff6d41640338",
+      measurementId: "G-0C5TS3ZGP9"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    let analytics = null;
+    isAnalyticsSupported().then((ok) => {
+      if (ok) {
+        analytics = getAnalytics(app);
+        logEvent(analytics, "app_loaded", { store_id: "MDS_312" });
+      }
+    }).catch(() => {});
+
+    const db = getFirestore(app);
+    const STORE_ID = "MDS_312";
+    const storeDocRef = doc(db, "stores", STORE_ID);
+    const recordsColRef = collection(db, "stores", STORE_ID, "records");
+
+    const CACHE_KEY = "mds312_firestore_cache_v1";
+    const DEFAULT_SETTINGS = {
+      storeTitle: "Report Sales Person & UPT 2026",
+      storeCode: "MDS 312",
+      period: "December 2026",
+      defaultTarget: 1000000,
+      thresholds: { diamond: 100, gold: 80, silver: 50 }
+    };
+
+    function buildSeedRecords() {
+      const photoDate = "2026-12-22";
+      const seedRows = [
+        [4, "1456584", "MARSANDA RAHMADANI", "OSELLA KID", 1000000, 4252415, 22, 11, false],
+        [4, "1409451", "RENITA SORAYA", "PITO DITO", 1000000, 3151552, 18, 9, false],
+        [2, "1401805", "VERA ALFATEHA", "ROHDE", 1000000, 2992712, 14, 7, false],
+        [2, "1439003", "PUTRI NDA ANIKA SARI", "JIM JOKER", 1000000, 2668455, 11, 6, false],
+        [4, "1404185", "HASRI WULANDARI", "COOL BABY", 1000000, 2513695, 16, 8, false]
+      ];
+      return {
+        [photoDate]: seedRows.map((r, i) => ({
+          id: `rec_${photoDate}_${i + 1}`,
+          date: photoDate, div: r[0], empId: r[1], name: r[2], brand: r[3],
+          target: r[4], total: r[5], qty: r[6], struk: r[7], sample: r[8]
+        }))
+      };
+    }
+
+    let state = loadCache();
+    let activeTab = "rank";
+    let tierFilter = "ALL";
+    let pendingImportRows = [];
+
+    function loadCache() {
+      try {
+        const raw = localStorage.getItem(CACHE_KEY);
+        if (raw) {
+          const p = JSON.parse(raw);
+          return {
+            settings: { ...DEFAULT_SETTINGS, ...(p.settings || {}), thresholds: { ...DEFAULT_SETTINGS.thresholds, ...(p.settings?.thresholds || {}) } },
+            activeDate: p.activeDate || "2026-12-22",
+            recordsByDate: p.recordsByDate || buildSeedRecords()
+          };
+        }
+      } catch {}
+      return { settings: { ...DEFAULT_SETTINGS }, activeDate: "2026-12-22", recordsByDate: buildSeedRecords() };
+    }
+
+    function saveCache() {
+      try { localStorage.setItem(CACHE_KEY, JSON.stringify(state)); } catch {}
+    }
+
+    function setSyncStatus(text, isError = false) {
+      const el = document.getElementById("syncIndicator");
+      if (!el) return;
+      el.textContent = text;
+      el.style.color = isError ? "var(--error)" : "var(--muted-foreground)";
+    }
+
+    function toast(msg, type = "info") {
+      const c = document.getElementById("toastContainer");
+      const el = document.createElement("div");
+      const col = type === "success" ? "var(--success)" : type === "error" ? "var(--error)" : "var(--primary)";
+      el.className = "toast-anim bg-[var(--card)] border border-[var(--border)] rounded-lg shadow-lg px-3.5 py-2.5 text-xs font-medium";
+      el.style.borderLeft = `3px solid ${col}`;
+      el.textContent = msg;
+      c.appendChild(el);
+      setTimeout(() => { el.remove(); }, 2800);
+    }
+
+    async function saveSettingsToFirestore(settings) {
+      saveCache();
+      try {
+        await setDoc(storeDocRef, { ...settings, updatedAt: serverTimestamp() }, { merge: true });
+        setSyncStatus("Firestore tersinkron");
+      } catch (err) {
+        console.error(err);
+        setSyncStatus("Gagal sync Firestore", true);
+        toast("Gagal menyimpan pengaturan ke Firestore", "error");
+      }
+    }
+
+    async function upsertRecordToFirestore(record) {
+      const dateKey = record.date || state.activeDate;
+      state.recordsByDate[dateKey] = state.recordsByDate[dateKey] || [];
+      const idx = state.recordsByDate[dateKey].findIndex(r => r.id === record.id);
+      if (idx >= 0) state.recordsByDate[dateKey][idx] = { ...record, date: dateKey };
+      else state.recordsByDate[dateKey].push({ ...record, date: dateKey });
+      saveCache();
+      renderAll();
+
+      try {
+        await setDoc(doc(recordsColRef, record.id), {
+          date: dateKey,
+          div: Number(record.div) || 1,
+          empId: String(record.empId || ""),
+          name: String(record.name || ""),
+          brand: String(record.brand || ""),
+          target: Number(record.target) || 0,
+          total: Number(record.total) || 0,
+          qty: Number(record.qty) || 0,
+          struk: Number(record.struk) || 0,
+          sample: Boolean(record.sample),
+          updatedAt: serverTimestamp()
+        }, { merge: true });
+        if (analytics) logEvent(analytics, "sales_record_saved", { date: dateKey, div: record.div });
+        setSyncStatus("Firestore tersinkron");
+      } catch (err) {
+        console.error(err);
+        setSyncStatus("Gagal sync Firestore", true);
+        toast("Gagal menyimpan record ke Firestore", "error");
+      }
+    }
+
+    async function deleteRecordFromFirestore(id) {
+      const dateKey = state.activeDate;
+      state.recordsByDate[dateKey] = (state.recordsByDate[dateKey] || []).filter(r => r.id !== id);
+      saveCache();
+      renderAll();
+      try {
+        await deleteDoc(doc(recordsColRef, id));
+        setSyncStatus("Firestore tersinkron");
+      } catch (err) {
+        console.error(err);
+        toast("Gagal menghapus di Firestore", "error");
+      }
+    }
+
+    async function commitBatchToFirestore(operations) {
+      const CHUNK = 450;
+      for (let i = 0; i < operations.length; i += CHUNK) {
+        const batch = writeBatch(db);
+        operations.slice(i, i + CHUNK).forEach(op => {
+          const ref = doc(recordsColRef, op.id);
+          if (op.type === "delete") batch.delete(ref);
+          else batch.set(ref, { ...op.data, updatedAt: serverTimestamp() }, { merge: true });
+        });
+        await batch.commit();
+      }
+    }
+
+    function subscribeFirestore() {
+      onSnapshot(storeDocRef, (snap) => {
+        if (snap.exists()) {
+          const d = snap.data();
+          state.settings = {
+            ...DEFAULT_SETTINGS,
+            ...d,
+            thresholds: { ...DEFAULT_SETTINGS.thresholds, ...(d.thresholds || {}) }
+          };
+          saveCache();
+          renderAll();
+        }
+        setSyncStatus("Firestore real-time aktif");
+      }, (err) => {
+        console.error(err);
+        setSyncStatus("Error listener Firestore", true);
+      });
+
+      onSnapshot(recordsColRef, (snap) => {
+        const grouped = {};
+        snap.forEach((docSnap) => {
+          const d = docSnap.data();
+          const dt = d.date || state.activeDate;
+          grouped[dt] = grouped[dt] || [];
+          grouped[dt].push({ id: docSnap.id, ...d, date: dt });
+        });
+        if (Object.keys(grouped).length > 0) {
+          state.recordsByDate = grouped;
+          saveCache();
+          renderAll();
+        }
+        setSyncStatus("Firestore real-time aktif");
+      }, (err) => {
+        console.error(err);
+        setSyncStatus("Error listener records", true);
+      });
+    }
+
+    const escapeHtml = s => String(s ?? "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+    const formatIDR = n => "Rp " + Math.round(Number(n) || 0).toLocaleString("id-ID");
+    const formatNum = n => Math.round(Number(n) || 0).toLocaleString("id-ID");
+    const formatPct = n => (Number(n) || 0).toFixed(2) + "%";
+    const getCategory = ach => ach > state.settings.thresholds.diamond ? "Diamond" : ach >= state.settings.thresholds.gold ? "Gold" : ach >= state.settings.thresholds.silver ? "Silver" : "Stone";
+    const getStatusColor = ach => ach > state.settings.thresholds.diamond ? "var(--success)" : ach >= state.settings.thresholds.gold ? "var(--warning)" : "var(--error)";
+
+    function getRankedRecords(dateStr) {
+      const raw = state.recordsByDate[dateStr] || [];
+      const list = raw.map(r => {
+        const target = Number(r.target) || 0, total = Number(r.total) || 0, qty = Number(r.qty) || 0, struk = Number(r.struk) || 0;
+        const ach = target > 0 ? (total / target) * 100 : 0;
+        return { ...r, target, total, qty, struk, ach, category: getCategory(ach), upt: struk ? qty / struk : 0, atv: struk ? total / struk : 0 };
+      }).sort((a, b) => (b.total - a.total) || (b.ach - a.ach));
+      list.forEach((r, i) => { r.rank = i + 1; });
+      return list;
+    }
+
+    function renderAll() {
+      document.getElementById("storeTitleDisplay").textContent = state.settings.storeTitle;
+      document.getElementById("storeCodeBadge").textContent = state.settings.storeCode;
+      document.getElementById("periodDisplay").textContent = state.settings.period;
+      document.getElementById("activeDateInput").value = state.activeDate;
+      const ranked = getRankedRecords(state.activeDate);
+      const totalSales = ranked.reduce((s, r) => s + r.total, 0);
+      const totalTarget = ranked.reduce((s, r) => s + r.target, 0);
+      const ach = totalTarget > 0 ? (totalSales / totalTarget) * 100 : 0;
+
+      document.getElementById("kpiStrip").innerHTML = `
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5"><div class="text-xs text-[var(--muted-foreground)]">Total Sales</div><div class="text-lg font-bold tabular-nums mt-1">${formatIDR(totalSales)}</div></div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5"><div class="text-xs text-[var(--muted-foreground)]">Achievement</div><div class="text-lg font-bold tabular-nums mt-1" style="color:${getStatusColor(ach)}">${formatPct(ach)}</div></div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5"><div class="text-xs text-[var(--muted-foreground)]">SP Aktif</div><div class="text-lg font-bold tabular-nums mt-1">${ranked.length}</div></div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5"><div class="text-xs text-[var(--muted-foreground)]">Top #1</div><div class="text-sm font-bold truncate mt-1">${escapeHtml(ranked[0]?.name || "—")}</div></div>
+      `;
+
+      const counts = { Diamond: 0, Gold: 0, Silver: 0, Stone: 0 };
+      ranked.forEach(r => counts[r.category]++);
+      document.getElementById("dataBadgeHint").textContent = `${ranked.length} SP (${state.activeDate})`;
+      document.getElementById("tierCardsContainer").innerHTML = ["Diamond", "Gold", "Silver", "Stone"].map(t => `
+        <button type="button" data-tier="${t}" class="tier-card ${tierFilter === t ? "active" : ""} text-left bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 cursor-pointer">
+          <div class="text-xs font-bold">${t}</div>
+          <div class="text-lg font-bold tabular-nums">${counts[t]}</div>
+        </button>
+      `).join("");
+      document.querySelectorAll("[data-tier]").forEach(b => b.addEventListener("click", () => {
+        tierFilter = tierFilter === b.dataset.tier ? "ALL" : b.dataset.tier;
+        renderAll();
+      }));
+
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const divF = document.getElementById("divFilter").value;
+      const rows = ranked.filter(r =>
+        (tierFilter === "ALL" || r.category === tierFilter) &&
+        (divF === "ALL" || String(r.div) === divF) &&
+        (!q || `${r.empId} ${r.name} ${r.brand}`.toLowerCase().includes(q))
+      );
+      document.getElementById("filteredCountPill").textContent = `${rows.length} SP`;
+      document.getElementById("rankTableBody").innerHTML = rows.map(r => `
+        <tr class="row-hover">
+          <td class="py-2.5 px-3 text-center font-bold">${r.rank}</td>
+          <td class="py-2.5 px-2 text-center">${r.div}</td>
+          <td class="py-2.5 px-3 font-mono">${escapeHtml(r.empId)}</td>
+          <td class="py-2.5 px-3 font-semibold">${escapeHtml(r.name)}</td>
+          <td class="py-2.5 px-3 text-[var(--muted-foreground)]">${escapeHtml(r.brand)}</td>
+          <td class="py-2.5 px-3 text-right tabular-nums">${formatNum(r.target)}</td>
+          <td class="py-2.5 px-3 font-bold tabular-nums" style="color:${getStatusColor(r.ach)}">${formatPct(r.ach)}</td>
+          <td class="py-2.5 px-3 text-center">${r.category}</td>
+          <td class="py-2.5 px-3 text-right font-bold tabular-nums">${formatNum(r.total)}</td>
+          <td class="py-2.5 px-3 text-center no-print">
+            <button type="button" data-edit="${r.id}" class="px-1.5 py-1 text-[var(--primary)] cursor-pointer">Edit</button>
+            <button type="button" data-del="${r.id}" class="px-1.5 py-1 text-red-500 cursor-pointer">Hapus</button>
+          </td>
+        </tr>
+      `).join("");
+
+      document.querySelectorAll("[data-edit]").forEach(btn => btn.addEventListener("click", () => {
+        const item = (state.recordsByDate[state.activeDate] || []).find(x => x.id === btn.dataset.edit);
+        if (!item) return;
+        document.getElementById("recEditId").value = item.id;
+        document.getElementById("recEmpId").value = item.empId;
+        document.getElementById("recDiv").value = String(item.div);
+        document.getElementById("recName").value = item.name;
+        document.getElementById("recBrand").value = item.brand;
+        document.getElementById("recTarget").value = item.target;
+        document.getElementById("recTotal").value = item.total;
+        document.getElementById("recQty").value = item.qty || 0;
+        document.getElementById("recStruk").value = item.struk || 0;
+        document.getElementById("recordModal").classList.remove("hidden");
+      }));
+      document.querySelectorAll("[data-del]").forEach(btn => btn.addEventListener("click", () => deleteRecordFromFirestore(btn.dataset.del)));
+    }
+
+    document.querySelectorAll("[data-tab]").forEach(btn => btn.addEventListener("click", () => {
+      activeTab = btn.dataset.tab;
+      document.querySelectorAll("[data-tab]").forEach(b => b.classList.toggle("active", b.dataset.tab === activeTab));
+      ["rank", "divisi", "summary", "database", "settings"].forEach(t => document.getElementById("tab-" + t).classList.toggle("hidden", t !== activeTab));
+      if (activeTab === "settings") {
+        document.getElementById("setStoreTitle").value = state.settings.storeTitle;
+        document.getElementById("setStoreCode").value = state.settings.storeCode;
+        document.getElementById("setPeriod").value = state.settings.period;
+        document.getElementById("setDefaultTarget").value = state.settings.defaultTarget;
+        document.getElementById("setTierDiamond").value = state.settings.thresholds.diamond;
+        document.getElementById("setTierGold").value = state.settings.thresholds.gold;
+        document.getElementById("setTierSilver").value = state.settings.thresholds.silver;
+      }
+      renderAll();
+    }));
+
+    document.getElementById("activeDateInput").addEventListener("change", e => {
+      if (!e.target.value) return;
+      state.activeDate = e.target.value;
+      saveCache();
+      renderAll();
+    });
+    ["searchInput", "divFilter"].forEach(id => document.getElementById(id).addEventListener("input", renderAll));
+    document.getElementById("btnAddRecord").addEventListener("click", () => {
+      document.getElementById("recEditId").value = "";
+      document.getElementById("recordForm").reset();
+      document.getElementById("recTarget").value = state.settings.defaultTarget;
+      document.getElementById("recordModal").classList.remove("hidden");
+    });
+    document.querySelectorAll("[data-close]").forEach(btn => btn.addEventListener("click", () => document.getElementById(btn.dataset.close).classList.add("hidden")));
+
+    document.getElementById("recordForm").addEventListener("submit", async e => {
+      e.preventDefault();
+      const editId = document.getElementById("recEditId").value;
+      const rec = {
+        id: editId || `rec_${state.activeDate}_${Date.now()}`,
+        date: state.activeDate,
+        empId: document.getElementById("recEmpId").value.trim(),
+        div: Number(document.getElementById("recDiv").value) || 1,
+        name: document.getElementById("recName").value.trim().toUpperCase(),
+        brand: document.getElementById("recBrand").value.trim().toUpperCase(),
+        target: Number(document.getElementById("recTarget").value) || 0,
+        total: Number(document.getElementById("recTotal").value) || 0,
+        qty: Number(document.getElementById("recQty").value) || 0,
+        struk: Number(document.getElementById("recStruk").value) || 0,
+        sample: false
+      };
+      await upsertRecordToFirestore(rec);
+      document.getElementById("recordModal").classList.add("hidden");
+      toast("Tersimpan ke Firestore", "success");
+    });
+
+    document.getElementById("btnSaveSettings").addEventListener("click", async () => {
+      state.settings = {
+        storeTitle: document.getElementById("setStoreTitle").value.trim() || DEFAULT_SETTINGS.storeTitle,
+        storeCode: document.getElementById("setStoreCode").value.trim() || DEFAULT_SETTINGS.storeCode,
+        period: document.getElementById("setPeriod").value.trim() || DEFAULT_SETTINGS.period,
+        defaultTarget: Number(document.getElementById("setDefaultTarget").value) || 1000000,
+        thresholds: {
+          diamond: Number(document.getElementById("setTierDiamond").value) || 100,
+          gold: Number(document.getElementById("setTierGold").value) || 80,
+          silver: Number(document.getElementById("setTierSilver").value) || 50
+        }
+      };
+      await saveSettingsToFirestore(state.settings);
+      renderAll();
+      toast("Pengaturan tersimpan", "success");
+    });
+
+    document.getElementById("btnResetDemo").addEventListener("click", async () => {
+      const seed = buildSeedRecords();
+      state.recordsByDate = { ...state.recordsByDate, ...seed };
+      saveCache();
+      renderAll();
+      const ops = Object.values(seed).flat().map(r => ({ type: "set", id: r.id, data: r }));
+      await commitBatchToFirestore(ops);
+      toast("Seed data diunggah ke Firestore", "success");
+    });
+
+    document.getElementById("btnClearDate").addEventListener("click", async () => {
+      const existing = state.recordsByDate[state.activeDate] || [];
+      state.recordsByDate[state.activeDate] = [];
+      saveCache();
+      renderAll();
+      if (existing.length) {
+        await commitBatchToFirestore(existing.map(r => ({ type: "delete", id: r.id })));
+        toast("Data tanggal aktif dihapus di Firestore", "success");
+      }
+    });
+
+    document.getElementById("btnConfirmImport").addEventListener("click", async () => {
+      if (!pendingImportRows.length) return;
+      const mode = document.getElementById("importModeSelect").value;
+      const dateKey = state.activeDate;
+      const current = state.recordsByDate[dateKey] || [];
+      const ops = [];
+
+      if (mode === "replace") {
+        current.forEach(r => ops.push({ type: "delete", id: r.id }));
+        const nextList = pendingImportRows.map(r => ({ ...r, date: dateKey }));
+        nextList.forEach(r => ops.push({ type: "set", id: r.id, data: r }));
+        state.recordsByDate[dateKey] = nextList;
+      } else {
+        const map = new Map(current.map(r => [r.empId, r]));
+        pendingImportRows.forEach(row => {
+          const prev = map.get(row.empId);
+          const merged = prev ? { ...prev, ...row, id: prev.id, date: dateKey } : { ...row, date: dateKey };
+          map.set(row.empId, merged);
+          ops.push({ type: "set", id: merged.id, data: merged });
+        });
+        state.recordsByDate[dateKey] = [...map.values()];
+      }
+      saveCache();
+      renderAll();
+      document.getElementById("importModal").classList.add("hidden");
+      await commitBatchToFirestore(ops);
+      toast("Import tersinkron ke Firestore", "success");
+    });
+
+    renderAll();
+    subscribeFirestore();
+  </script>
+</body>
+</html>
